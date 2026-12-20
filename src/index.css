@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Georgia", serif;
+
+  --color-paper: #fbf7f0;
+  --color-ink: #243038;
+  --color-heading: #14202a;
+  --color-line: #eadfce;
+  --color-muted: #5d6b73;
+  --color-panel: #fffdf9;
+  --color-brand: #9d2719;
+  --color-green: #007540;
+  --color-gold: #cba53a;
+  --color-navy: #003c6e;
+  --color-logo-gold: #cba53a;
+  --color-logo-green: #007540;
+  --color-logo-red: #9d2719;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(900px 480px at 8% -8%, rgba(203, 165, 58, 0.28), transparent 58%),
+    radial-gradient(820px 460px at 100% 4%, rgba(0, 60, 110, 0.16), transparent 54%),
+    radial-gradient(760px 420px at 88% 100%, rgba(0, 117, 64, 0.14), transparent 52%),
+    radial-gradient(640px 360px at 0% 78%, rgba(157, 39, 25, 0.1), transparent 50%);
+  background-attachment: fixed;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 80;
+  border-radius: 999px;
+  background: var(--color-navy);
+  color: #ffffff;
+  padding: 0.6rem 0.9rem;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.btn-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #9d2719 0%, #c45a2a 48%, #cba53a 100%);
+  color: #ffffff;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(157, 39, 25, 0.22);
+}
+
+.btn-brand:hover {
+  filter: brightness(1.05);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 60, 110, 0.22);
+  background: rgba(255, 253, 249, 0.92);
+  color: #003c6e;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.btn-outline:hover {
+  border-color: rgba(0, 60, 110, 0.4);
+  background: #fffdf9;
+}
+
+.glass-bar {
+  background: rgba(255, 253, 249, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 12px 40px rgba(20, 32, 42, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.identity-card {
+  background:
+    linear-gradient(#fffdf9, #fffdf9) padding-box,
+    linear-gradient(135deg, #cba53a, #007540, #003c6e, #9d2719) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 22px 50px rgba(20, 32, 42, 0.1);
+}
+
+.surface-card {
+  background: rgba(255, 253, 249, 0.9);
+  border: 1px solid rgba(234, 223, 206, 0.9);
+  box-shadow: 0 14px 34px rgba(20, 32, 42, 0.06);
+}
+
+.timeline-rail {
+  background: linear-gradient(180deg, #cba53a 0%, #007540 34%, #003c6e 68%, #9d2719 100%);
+}
+
+.clover-stripe {
+  background: linear-gradient(90deg, #cba53a 0%, #007540 33%, #003c6e 66%, #9d2719 100%);
+}
+
+.mission-brand {
+  background:
+    linear-gradient(135deg, rgba(203, 165, 58, 0.22), rgba(0, 117, 64, 0.12) 38%, rgba(0, 60, 110, 0.14) 68%, rgba(157, 39, 25, 0.12)),
+    rgba(255, 253, 249, 0.88);
+  border: 1px solid rgba(234, 223, 206, 0.95);
+  box-shadow: 0 18px 40px rgba(20, 32, 42, 0.08);
+}
+
+.professional-dark {
+  background: #020101;
+  color: #fcfcfa;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+.professional-dark .pro-display {
+  font-family: "Bebas Neue", "Arial Narrow", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.professional-dark .pro-card {
+  border: 1px solid #2a2423;
+  background: #120e0e;
+}
+
+.professional-dark .pro-muted {
+  color: #aaa1a0;
+}
+
+.professional-dark .pro-chip {
+  border: 1px solid #2a2423;
+  color: #fcfcfa;
+}
+
+.professional-dark a {
+  color: #fcfcfa;
+}

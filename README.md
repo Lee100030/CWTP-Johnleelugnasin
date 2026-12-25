@@ -6,7 +6,7 @@ Mission journey site for Johnlee Lugnasin. The public pages run with `npm run de
 
 ```bash
 npm install
-npm run dev
+npm run dev 
 ```
 
 The home page is a single mission layout: hero profile, then Story, Timeline, Youth Camp Videos, and Support.

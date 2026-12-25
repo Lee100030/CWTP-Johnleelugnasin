@@ -1,4 +1,4 @@
-export function parseVideoSource(url = '') {
+export function parseVideoSource(url = '', sourceType = '') {
   const value = url.trim()
   if (!value) {
     return { kind: 'empty', src: '' }
@@ -21,7 +21,13 @@ export function parseVideoSource(url = '') {
     return { kind: 'embed', src: `https://drive.google.com/file/d/${drive[1]}/preview` }
   }
 
-  if (/\.(mp4|webm|ogg)(\?|$)/i.test(value) || value.includes('firebasestorage.googleapis.com')) {
+  if (
+    sourceType === 'file' ||
+    value.startsWith('/') ||
+    value.startsWith('blob:') ||
+    /\.(mp4|webm|ogg|mov)(\?|$)/i.test(value) ||
+    value.includes('firebasestorage.googleapis.com')
+  ) {
     return { kind: 'file', src: value }
   }
 

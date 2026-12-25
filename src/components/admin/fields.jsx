@@ -13,7 +13,7 @@ export const inputClass =
 export function StatusMessage({ status }) {
   if (!status) return null
   return (
-    <p className={`text-sm ${status.ok ? 'text-green' : 'text-brand'}`} role="status">
+    <p className={`text-sm ${status.ok ? 'text-stone' : 'text-danger'}`} role="status">
       {status.message}
     </p>
   )
@@ -24,7 +24,7 @@ export function ProgressBar({ value }) {
   return (
     <div className="mt-2">
       <div className="h-1.5 overflow-hidden rounded-full bg-line">
-        <div className="h-full bg-brand" style={{ width: `${value}%` }} />
+        <div className="goal-fill h-full" style={{ width: `${value}%` }} />
       </div>
       <p className="mt-1 text-xs text-muted">{value}%</p>
     </div>

@@ -1,14 +1,27 @@
-import { useState } from 'react'
-import { saveProfile, uploadFile } from '../../services/firestoreService.js'
+import { useEffect, useState } from 'react'
+import { saveProfile, saveSiteContent, uploadFile } from '../../services/firestoreService.js'
 import { Field, inputClass, ProgressBar, StatusMessage } from './fields.jsx'
 
-export default function ProfileEditor({ profile, onSaved }) {
+export default function ProfileEditor({ profile, siteContent, onSaved }) {
   const [form, setForm] = useState(profile)
+  const [story, setStory] = useState(siteContent)
   const [status, setStatus] = useState(null)
   const [progress, setProgress] = useState(null)
 
+  useEffect(() => {
+    setForm(profile)
+  }, [profile])
+
+  useEffect(() => {
+    setStory(siteContent)
+  }, [siteContent])
+
   function update(name, value) {
     setForm((current) => ({ ...current, [name]: value }))
+  }
+
+  function updateStory(name, value) {
+    setStory((current) => ({ ...current, [name]: value }))
   }
 
   function updateSocial(index, key, value) {
@@ -34,28 +47,24 @@ export default function ProfileEditor({ profile, onSaved }) {
     setStatus({ ok: true, message: 'Profile photo uploaded. Save the profile to publish it.' })
   }
 
-  async function onCoverUpload(event) {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setProgress(0)
-    const result = await uploadFile(file, `cover/${Date.now()}-${file.name}`, setProgress)
-    setProgress(null)
-    if (!result.ok) {
-      setStatus({ ok: false, message: result.error })
-      return
-    }
-    update('coverUrl', result.url)
-    setStatus({ ok: true, message: 'Cover photo uploaded. Save the profile to publish it.' })
-  }
-
   async function onSubmit(event) {
     event.preventDefault()
-    const result = await saveProfile(form)
-    setStatus({
-      ok: result.ok,
-      message: result.ok ? 'Profile saved.' : result.error,
-    })
-    if (result.ok) onSaved?.(result.data)
+    setStatus({ ok: true, message: 'Saving profile…' })
+    try {
+      const profileResult = await saveProfile(form)
+      const storyResult = await saveSiteContent(story)
+      const ok = profileResult.ok && storyResult.ok
+      setStatus({
+        ok,
+        message: ok ? 'Profile saved.' : profileResult.error || storyResult.error,
+      })
+      if (ok) onSaved?.(profileResult.data)
+    } catch (error) {
+      setStatus({
+        ok: false,
+        message: error?.message || 'The profile could not be saved.',
+      })
+    }
   }
 
   return (
@@ -66,8 +75,12 @@ export default function ProfileEditor({ profile, onSaved }) {
       <Field label="Title">
         <input className={inputClass} value={form.title || ''} onChange={(e) => update('title', e.target.value)} />
       </Field>
-      <Field label="Tagline">
-        <input className={inputClass} value={form.tagline || ''} onChange={(e) => update('tagline', e.target.value)} />
+      <Field label="Subtitle">
+        <input
+          className={inputClass}
+          value={form.subtitle || ''}
+          onChange={(e) => update('subtitle', e.target.value)}
+        />
       </Field>
       <Field label="Location">
         <input className={inputClass} value={form.location || ''} onChange={(e) => update('location', e.target.value)} />
@@ -75,23 +88,20 @@ export default function ProfileEditor({ profile, onSaved }) {
       <Field label="Bio">
         <textarea className={inputClass} rows="4" value={form.bio || ''} onChange={(e) => update('bio', e.target.value)} />
       </Field>
-      <Field label="Mission statement">
-        <textarea
-          className={inputClass}
-          rows="3"
-          value={form.missionStatement || ''}
-          onChange={(e) => update('missionStatement', e.target.value)}
-        />
-      </Field>
-      <Field label="Cover photo URL">
+      <Field label="Story heading">
         <input
           className={inputClass}
-          value={form.coverUrl || ''}
-          onChange={(e) => update('coverUrl', e.target.value)}
+          value={story.storyTitle || ''}
+          onChange={(e) => updateStory('storyTitle', e.target.value)}
         />
       </Field>
-      <Field label="Upload cover photo">
-        <input className="text-sm" type="file" accept="image/*" onChange={onCoverUpload} />
+      <Field label="Story introduction">
+        <textarea
+          className={inputClass}
+          rows="4"
+          value={story.storyBody || ''}
+          onChange={(e) => updateStory('storyBody', e.target.value)}
+        />
       </Field>
       <Field label="Profile photo URL">
         <input
@@ -107,10 +117,10 @@ export default function ProfileEditor({ profile, onSaved }) {
       <label className="flex items-center gap-2 text-sm text-muted">
         <input
           type="checkbox"
-          checked={form.photoMono !== false}
+          checked={form.photoMono === true}
           onChange={(e) => update('photoMono', e.target.checked)}
         />
-        Default to monochrome photo
+        Show photo in black and white
       </label>
 
       <div className="space-y-3">
@@ -145,7 +155,7 @@ export default function ProfileEditor({ profile, onSaved }) {
         </button>
       </div>
 
-        <button type="submit" className="btn-brand">
+      <button type="submit" className="btn-brand">
         Save profile
       </button>
       <StatusMessage status={status} />

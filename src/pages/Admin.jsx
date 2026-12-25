@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import ProfessionalManager from '../components/admin/ProfessionalManager.jsx'
 import ProfileEditor from '../components/admin/ProfileEditor.jsx'
-import SiteContentEditor from '../components/admin/SiteContentEditor.jsx'
 import SupportEditor from '../components/admin/SupportEditor.jsx'
 import TimelineManager from '../components/admin/TimelineManager.jsx'
 import VideoManager from '../components/admin/VideoManager.jsx'
@@ -14,11 +12,9 @@ import { seedFirestoreFromLocal } from '../services/firestoreService.js'
 
 const tabs = [
   { id: 'profile', label: 'Profile' },
-  { id: 'landing', label: 'Landing page' },
-  { id: 'support', label: 'Mission support' },
   { id: 'timeline', label: 'Mission Timeline' },
   { id: 'videos', label: 'Youth Camp Videos' },
-  { id: 'professional', label: 'Professional Info' },
+  { id: 'support', label: 'Support & Goal' },
 ]
 
 export default function Admin() {
@@ -26,14 +22,14 @@ export default function Admin() {
   const [reloadKey, setReloadKey] = useState(0)
   const data = usePortfolioData(reloadKey)
   const [tab, setTab] = useState('profile')
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [seedStatus, setSeedStatus] = useState('')
 
   async function onLogin(event) {
     event.preventDefault()
-    const result = await login(email, password)
+    const result = await login(username, password)
     setLoginError(result.ok ? '' : result.error)
   }
 
@@ -43,22 +39,22 @@ export default function Admin() {
     if (result.ok) setReloadKey((value) => value + 1)
   }
 
-  if (!ready) {
+  if (!ready || data.loading) {
     return <main className="grid min-h-svh place-items-center text-ink">Loading admin…</main>
   }
 
   return (
     <div className="min-h-svh text-ink">
-      <SiteHeader />
+      <SiteHeader profile={data.profile} siteContent={data.siteContent} />
       <main className="px-5 py-8">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm tracking-[0.16em] text-brand uppercase">Admin</p>
-              <h1 className="mt-2 text-3xl font-medium text-heading">Live editor</h1>
+              <p className="text-sm tracking-[0.16em] text-muted uppercase">Admin</p>
+              <h1 className="mt-2 font-display text-3xl text-heading">Live editor</h1>
             </div>
             <div className="flex items-center gap-4 text-sm">
-              <Link to="/" className="text-brand underline-offset-4 hover:underline">
+              <Link to="/" className="text-stone underline-offset-4 hover:underline">
                 View site
               </Link>
               {user ? (
@@ -77,20 +73,19 @@ export default function Admin() {
             </div>
           ) : null}
 
-          {firebaseReady && !user ? (
+          {!user ? (
             <form className="mt-8 max-w-md space-y-4 border border-line bg-panel p-6" onSubmit={onLogin}>
               <h2 className="text-xl font-medium text-heading">Admin sign-in</h2>
               <p className="text-sm text-muted">
-                Use the Email/Password user created in Firebase Authentication. Public sign-up is not
-                offered on this site.
+                Sign in with the admin username and password. Public sign-up is not offered on this site.
               </p>
               <input
                 className={inputClass}
-                type="email"
+                type="text"
                 autoComplete="username"
-                placeholder="Email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
               />
               <input
                 className={inputClass}
@@ -103,11 +98,11 @@ export default function Admin() {
               <button type="submit" className="btn-brand">
                 Sign in
               </button>
-              {loginError ? <p className="text-sm text-brand">{loginError}</p> : null}
+              {loginError ? <p className="text-sm text-danger">{loginError}</p> : null}
             </form>
           ) : null}
 
-          {firebaseReady && user ? (
+          {user ? (
             <>
               <div className="mt-6 flex flex-wrap gap-2">
                 {tabs.map((item) => (
@@ -115,7 +110,7 @@ export default function Admin() {
                     key={item.id}
                     type="button"
                     className={`px-4 py-2 text-sm ${
-                      tab === item.id ? 'bg-brand text-white' : 'border border-line text-ink'
+                      tab === item.id ? 'tab-active px-4 py-2 text-sm' : 'border border-line px-4 py-2 text-sm text-ink'
                     }`}
                     onClick={() => setTab(item.id)}
                   >
@@ -138,43 +133,26 @@ export default function Admin() {
               <div className="mt-8">
                 {tab === 'profile' ? (
                   <ProfileEditor
-                    key={`profile-${reloadKey}`}
                     profile={data.profile}
-                    onSaved={() => setReloadKey((value) => value + 1)}
-                  />
-                ) : null}
-                {tab === 'landing' ? (
-                  <SiteContentEditor
-                    key={`landing-${reloadKey}`}
                     siteContent={data.siteContent}
                     onSaved={() => setReloadKey((value) => value + 1)}
                   />
                 ) : null}
                 {tab === 'support' ? (
                   <SupportEditor
-                    key={`support-${reloadKey}`}
                     support={data.missionSupport}
                     onSaved={() => setReloadKey((value) => value + 1)}
                   />
                 ) : null}
                 {tab === 'timeline' ? (
                   <TimelineManager
-                    key={`timeline-${reloadKey}`}
-                    timeline={data.missionTimeline}
+                    timeline={data.adminTimeline || data.missionTimeline}
                     onChanged={() => setReloadKey((value) => value + 1)}
                   />
                 ) : null}
                 {tab === 'videos' ? (
                   <VideoManager
-                    key={`videos-${reloadKey}`}
                     videos={data.youthCampVideos}
-                    onChanged={() => setReloadKey((value) => value + 1)}
-                  />
-                ) : null}
-                {tab === 'professional' ? (
-                  <ProfessionalManager
-                    key={`professional-${reloadKey}`}
-                    items={data.professionalItems}
                     onChanged={() => setReloadKey((value) => value + 1)}
                   />
                 ) : null}
@@ -185,7 +163,7 @@ export default function Admin() {
           {!firebaseReady ? (
             <div className="mt-8 border border-line bg-panel p-5 text-sm text-muted">
               Preview of the current seed content is available on the public site. Connect Firebase and
-              sign in to edit the landing page, mission support, timeline, videos, and professional items.
+              sign in to edit the profile, timeline, videos, and support goal.
             </div>
           ) : null}
         </div>

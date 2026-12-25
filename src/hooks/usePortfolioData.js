@@ -2,51 +2,46 @@ import { useEffect, useState } from 'react'
 import {
   getMissionSupport,
   getMissionTimeline,
-  getProfessionalItems,
   getProfile,
   getSiteContent,
   getYouthCampVideos,
 } from '../services/firestoreService.js'
+import { missionSupport, missionTimeline, profile, siteContent, youthCampVideos } from '../data/seedData.js'
 import {
-  missionSupport,
-  missionTimeline,
-  professionalItems,
-  profile,
-  siteContent,
-  youthCampVideos,
-} from '../data/seedData.js'
+  normalizeProfile,
+  normalizeSiteContent,
+  normalizeSupport,
+  normalizeTimeline,
+} from '../data/normalize.js'
 
 export function usePortfolioData(refreshKey = 0) {
   const [data, setData] = useState({
-    profile,
-    siteContent,
-    missionSupport,
-    missionTimeline,
+    profile: normalizeProfile(profile),
+    siteContent: normalizeSiteContent(siteContent),
+    missionSupport: normalizeSupport(missionSupport),
+    missionTimeline: normalizeTimeline(missionTimeline),
+    adminTimeline: missionTimeline,
     youthCampVideos,
-    professionalItems,
     loading: true,
   })
 
   useEffect(() => {
     let cancelled = false
 
-    Promise.all([
-      getProfile(),
-      getSiteContent(),
-      getMissionSupport(),
-      getMissionTimeline(),
-      getYouthCampVideos(),
-      getProfessionalItems(),
-    ])
-      .then(([nextProfile, nextSiteContent, nextSupport, nextTimeline, nextVideos, nextProfessional]) => {
+    if (refreshKey === 0) {
+      setData((current) => ({ ...current, loading: true }))
+    }
+
+    Promise.all([getProfile(), getSiteContent(), getMissionSupport(), getMissionTimeline(), getYouthCampVideos()])
+      .then(([nextProfile, nextSiteContent, nextSupport, nextTimeline, nextVideos]) => {
         if (!cancelled) {
           setData({
-            profile: nextProfile,
-            siteContent: nextSiteContent,
-            missionSupport: nextSupport,
-            missionTimeline: nextTimeline,
+            profile: normalizeProfile(nextProfile),
+            siteContent: normalizeSiteContent(nextSiteContent),
+            missionSupport: normalizeSupport(nextSupport),
+            missionTimeline: normalizeTimeline(nextTimeline),
+            adminTimeline: nextTimeline,
             youthCampVideos: nextVideos,
-            professionalItems: nextProfessional,
             loading: false,
           })
         }

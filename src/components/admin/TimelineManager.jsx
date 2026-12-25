@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   deleteMissionEra,
   deleteStoredFile,
@@ -21,6 +21,10 @@ export default function TimelineManager({ timeline, onChanged }) {
   const [draft, setDraft] = useState(emptyEra)
   const [status, setStatus] = useState(null)
   const [progress, setProgress] = useState(null)
+
+  useEffect(() => {
+    setEras(timeline)
+  }, [timeline])
 
   function editEra(era) {
     setDraft({ ...era, photos: era.photos || [] })

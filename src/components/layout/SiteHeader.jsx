@@ -1,64 +1,97 @@
 import { Link } from 'react-router-dom'
+import ThemeToggle from '../ui/ThemeToggle.jsx'
 
-export default function SiteHeader({ tab, onTabChange, profile, siteContent }) {
+const sections = [
+  { id: 'story', label: 'Story' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'videos', label: 'Videos' },
+  { id: 'support', label: 'Support' },
+]
+
+export default function SiteHeader({ profile, siteContent, activeId, onHome = false }) {
+  function goTo(event, id) {
+    if (!onHome) return
+    event.preventDefault()
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  function scrollToSupport(event) {
+    if (!onHome) return
+    event.preventDefault()
+    document.getElementById('support')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
-      <div className="glass-bar mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-[1.6rem] px-4 py-2.5">
-        <Link to="/" className="flex items-center gap-3 no-underline">
-          <img
-            src="/media/cwtp-logo.png"
-            alt="Companion With The Poor"
-            className="h-12 w-12 object-contain sm:h-14 sm:w-14"
-          />
-          <span className="hidden leading-tight sm:block">
-            <span className="block font-display text-lg text-heading">
-              {profile?.name || 'Johnlee Lugnasin'}
-            </span>
+    <header className="site-header">
+      <div className="site-pill">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5 no-underline">
+          <span className="brand-mark" aria-hidden="true">
+            JL
+          </span>
+          <span className="truncate font-display text-sm font-semibold text-heading sm:text-base">
+            {profile?.name || 'Johnlee Lugnasin'}
           </span>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-2" aria-label="Site">
-          {onTabChange ? (
-            <div className="flex rounded-full bg-paper p-1">
-              <HeaderTab selected={tab === 'mission'} onClick={() => onTabChange('mission')}>
-                Mission Work
-              </HeaderTab>
-              <HeaderTab selected={tab === 'professional'} onClick={() => onTabChange('professional')}>
-                Professional
-              </HeaderTab>
-            </div>
+        {onHome ? (
+          <nav className="hidden items-center gap-5 lg:flex" aria-label="Mission sections">
+            {sections.map((section) => (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="section-nav-link no-underline"
+                aria-current={activeId === section.id ? 'true' : undefined}
+                onClick={(event) => goTo(event, section.id)}
+              >
+                {section.label}
+              </a>
+            ))}
+          </nav>
+        ) : (
+          <nav className="hidden items-center gap-4 text-sm sm:flex" aria-label="Site">
+            <Link to="/" className="text-muted no-underline hover:text-ink">
+              Home
+            </Link>
+            <a
+              href={siteContent?.cwtpUrl || 'https://companionwiththepoor.org/'}
+              className="text-muted no-underline hover:text-ink"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CWTP
+            </a>
+          </nav>
+        )}
+
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          {onHome ? (
+            <a href="#support" className="btn-brand !px-3 !py-2 !text-xs sm:!px-4 sm:!text-sm" onClick={scrollToSupport}>
+              Partner
+            </a>
           ) : (
-            <Link to="/" className="rounded-full px-3 py-2 text-sm text-ink no-underline hover:text-navy">
+            <Link to="/" className="btn-brand !px-3 !py-2 !text-xs sm:!px-4 sm:!text-sm">
               Home
             </Link>
           )}
-          <a
-            href={siteContent?.cwtpUrl || 'https://companionwiththepoor.org/'}
-            className="rounded-full border border-line px-4 py-2 text-sm font-medium text-navy no-underline hover:bg-paper"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CWTP
-          </a>
-        </nav>
+        </div>
       </div>
-    </header>
-  )
-}
 
-function HeaderTab({ selected, onClick, children }) {
-  return (
-    <button
-      type="button"
-      className={`rounded-full px-3 py-1.5 text-sm font-medium sm:px-4 ${
-        selected
-          ? 'bg-[linear-gradient(135deg,#003c6e,#007540)] text-white shadow-sm'
-          : 'text-ink hover:text-navy'
-      }`}
-      aria-current={selected ? 'page' : undefined}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+      {onHome ? (
+        <nav className="mx-auto mt-3 flex max-w-6xl gap-4 overflow-x-auto px-1 lg:hidden" aria-label="Mission sections">
+          {sections.map((section) => (
+            <a
+              key={section.id}
+              href={`#${section.id}`}
+              className="section-nav-link no-underline"
+              aria-current={activeId === section.id ? 'true' : undefined}
+              onClick={(event) => goTo(event, section.id)}
+            >
+              {section.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
+    </header>
   )
 }

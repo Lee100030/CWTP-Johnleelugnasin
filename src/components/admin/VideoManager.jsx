@@ -11,6 +11,7 @@ const emptyVideo = {
   id: '',
   title: '',
   year: '',
+  duration: '',
   campName: '',
   description: '',
   thumbnailUrl: '',
@@ -20,23 +21,40 @@ const emptyVideo = {
   order: 0,
 }
 
+function titleFromFile(fileName) {
+  return fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
+}
+
+function isVideoFile(file) {
+  return file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v)$/i.test(file.name)
+}
+
 export default function VideoManager({ videos, onChanged }) {
-  const [items] = useState(videos)
+  const items = videos || []
   const [draft, setDraft] = useState(emptyVideo)
   const [status, setStatus] = useState(null)
   const [progress, setProgress] = useState(null)
 
-  async function saveDraft(event) {
-    event.preventDefault()
+  async function persistVideo(nextVideo, successMessage) {
     const result = await saveYouthCampVideo({
-      ...draft,
-      order: draft.order || items.length + 1,
+      ...nextVideo,
+      order: nextVideo.order || items.length + 1,
     })
-    setStatus({ ok: result.ok, message: result.ok ? 'Video saved.' : result.error })
+    setStatus({ ok: result.ok, message: result.ok ? successMessage : result.error })
     if (result.ok) {
-      setDraft(emptyVideo)
+      setDraft({ ...nextVideo, id: result.data.id, order: result.data.order })
       onChanged?.()
     }
+    return result
+  }
+
+  async function saveDraft(event) {
+    event.preventDefault()
+    if (!draft.videoUrl?.trim()) {
+      setStatus({ ok: false, message: 'Upload a video file or paste a video link before saving.' })
+      return
+    }
+    await persistVideo(draft, 'Video saved.')
   }
 
   async function removeVideo(video) {
@@ -45,30 +63,46 @@ export default function VideoManager({ videos, onChanged }) {
     }
     const result = await deleteYouthCampVideo(video.id)
     setStatus({ ok: result.ok, message: result.ok ? 'Video deleted.' : result.error })
-    if (result.ok) onChanged?.()
+    if (result.ok) {
+      if (draft.id === video.id) setDraft(emptyVideo)
+      onChanged?.()
+    }
   }
 
-  async function uploadVideo(event) {
+  async function uploadVideo(event, video = draft) {
     const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
+    if (!isVideoFile(file)) {
+      setStatus({ ok: false, message: 'Choose a video file such as MP4, WebM, or MOV.' })
+      return
+    }
+
+    setDraft(video)
     setProgress(0)
+    setStatus({ ok: true, message: `Uploading ${file.name}…` })
     const result = await uploadFile(file, `videos/${Date.now()}-${file.name}`, setProgress)
     setProgress(null)
     if (!result.ok) {
       setStatus({ ok: false, message: result.error })
       return
     }
-    setDraft((current) => ({
-      ...current,
+
+    const nextVideo = {
+      ...video,
+      title: video.title?.trim() || titleFromFile(file.name),
+      campName: video.campName?.trim() || 'Youth Camp',
       sourceType: 'file',
       videoUrl: result.url,
       storagePath: result.path,
-    }))
-    setStatus({ ok: true, message: 'Video uploaded. Save the entry to publish it.' })
+    }
+    setDraft(nextVideo)
+    await persistVideo(nextVideo, 'Video uploaded and saved.')
   }
 
   async function uploadThumb(event) {
     const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
     setProgress(0)
     const result = await uploadFile(file, `thumbnails/${Date.now()}-${file.name}`, setProgress)
@@ -78,6 +112,7 @@ export default function VideoManager({ videos, onChanged }) {
       return
     }
     setDraft((current) => ({ ...current, thumbnailUrl: result.url }))
+    setStatus({ ok: true, message: 'Thumbnail uploaded. Save the video to publish it.' })
   }
 
   return (
@@ -89,10 +124,22 @@ export default function VideoManager({ videos, onChanged }) {
             <p className="mt-1 text-sm text-muted">
               {[video.campName, video.year].filter(Boolean).join(' · ')}
             </p>
-            <div className="mt-3 flex gap-3 text-sm">
+            <p className="mt-2 text-xs text-muted">
+              {video.videoUrl ? 'Video attached' : 'No video uploaded yet'}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-3 text-sm">
               <button type="button" onClick={() => setDraft(video)}>
                 Edit
               </button>
+              <label className="cursor-pointer underline-offset-4 hover:underline">
+                Upload video
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*"
+                  onChange={(event) => uploadVideo(event, video)}
+                />
+              </label>
               <button type="button" onClick={() => removeVideo(video)}>
                 Delete
               </button>
@@ -111,6 +158,13 @@ export default function VideoManager({ videos, onChanged }) {
         <Field label="Year">
           <input className={inputClass} value={draft.year} onChange={(e) => setDraft({ ...draft, year: e.target.value })} />
         </Field>
+        <Field label="Duration">
+          <input
+            className={inputClass}
+            value={draft.duration || ''}
+            onChange={(e) => setDraft({ ...draft, duration: e.target.value })}
+          />
+        </Field>
         <Field label="Camp name">
           <input
             className={inputClass}
@@ -126,17 +180,27 @@ export default function VideoManager({ videos, onChanged }) {
             onChange={(e) => setDraft({ ...draft, description: e.target.value })}
           />
         </Field>
+        <Field label="Upload video file">
+          <input
+            className="text-sm"
+            type="file"
+            accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*"
+            onChange={(event) => uploadVideo(event, draft)}
+          />
+        </Field>
+        <ProgressBar value={progress} />
+        {draft.videoUrl ? (
+          <video className="aspect-video w-full rounded-2xl bg-black" src={draft.videoUrl} controls playsInline />
+        ) : (
+          <p className="text-sm text-muted">No video uploaded yet. Choose an MP4, WebM, or MOV file.</p>
+        )}
         <Field label="YouTube, Vimeo, Drive, or MP4 link">
           <input
             className={inputClass}
             value={draft.videoUrl}
-            onChange={(e) => setDraft({ ...draft, videoUrl: e.target.value, sourceType: 'link' })}
+            onChange={(e) => setDraft({ ...draft, videoUrl: e.target.value, sourceType: 'link', storagePath: '' })}
           />
         </Field>
-        <Field label="Upload video file">
-          <input className="text-sm" type="file" accept="video/*" onChange={uploadVideo} />
-        </Field>
-        <ProgressBar value={progress} />
         <Field label="Thumbnail URL">
           <input
             className={inputClass}

@@ -18,7 +18,6 @@ import { auth, db, firebaseReady, storage } from '../config/firebase.js'
 import {
   missionSupport as seedSupport,
   missionTimeline as seedTimeline,
-  professionalItems as seedProfessional,
   profile as seedProfile,
   siteContent as seedSiteContent,
   youthCampVideos as seedVideos,
@@ -140,10 +139,16 @@ export async function saveMissionSupport(data) {
       ...seedSupport,
       ...data,
       id: 'main',
+      goalPesos: Number(data.goalPesos) || seedSupport.goalPesos,
+      currentAmount: Number(data.currentAmount) || 0,
+      partnersNeeded: Number(data.partnersNeeded) || seedSupport.partnersNeeded,
+      partnersFilled: Number(data.partnersFilled) || 0,
+      partnerAmount: Number(data.partnerAmount) || seedSupport.partnerAmount,
       bank: {
         ...seedSupport.bank,
         ...(data.bank || {}),
       },
+      payments: Array.isArray(data.payments) ? data.payments : seedSupport.payments,
     }
     await setDoc(doc(db, 'missionSupport', 'main'), payload, { merge: true })
     return { ok: true, data: payload }
@@ -218,6 +223,7 @@ export async function saveYouthCampVideo(video) {
     const payload = {
       title: video.title?.trim() || '',
       year: video.year?.trim() || '',
+      duration: video.duration?.trim() || '',
       campName: video.campName?.trim() || '',
       description: video.description?.trim() || '',
       thumbnailUrl: video.thumbnailUrl?.trim() || '',
@@ -247,52 +253,6 @@ export async function deleteYouthCampVideo(id) {
   }
 }
 
-export async function getProfessionalItems() {
-  return readCollection('professionalItems', seedProfessional)
-}
-
-export async function saveProfessionalItem(item) {
-  const blocked = requireAdmin()
-  if (blocked) return blocked
-
-  try {
-    const id = item.id || `item-${Date.now()}`
-    const payload = {
-      type: item.type || 'project',
-      title: item.title?.trim() || '',
-      subtitle: item.subtitle?.trim() || '',
-      description: item.description?.trim() || '',
-      url: item.url?.trim() || '',
-      imageUrl: item.imageUrl?.trim() || '',
-      tags: Array.isArray(item.tags)
-        ? item.tags
-        : String(item.tags || '')
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter(Boolean),
-      order: Number(item.order) || 0,
-    }
-    await setDoc(doc(db, 'professionalItems', id), payload, { merge: true })
-    return { ok: true, data: { id, ...payload } }
-  } catch (error) {
-    console.warn('Could not save professional item.', error)
-    return { ok: false, error: 'The professional item could not be saved.' }
-  }
-}
-
-export async function deleteProfessionalItem(id) {
-  const blocked = requireAdmin()
-  if (blocked) return blocked
-
-  try {
-    await deleteDoc(doc(db, 'professionalItems', id))
-    return { ok: true }
-  } catch (error) {
-    console.warn('Could not delete professional item.', error)
-    return { ok: false, error: 'The professional item could not be deleted.' }
-  }
-}
-
 export async function seedFirestoreFromLocal() {
   const blocked = requireAdmin()
   if (blocked) return blocked
@@ -304,9 +264,6 @@ export async function seedFirestoreFromLocal() {
     await Promise.all([
       ...seedTimeline.map((era) => setDoc(doc(db, 'missionTimeline', era.id), era, { merge: true })),
       ...seedVideos.map((video) => setDoc(doc(db, 'youthCampVideos', video.id), video, { merge: true })),
-      ...seedProfessional.map((item) =>
-        setDoc(doc(db, 'professionalItems', item.id), item, { merge: true }),
-      ),
     ])
     return { ok: true }
   } catch (error) {
@@ -315,17 +272,59 @@ export async function seedFirestoreFromLocal() {
   }
 }
 
-export function uploadFile(file, path, onProgress) {
-  if (!storage) {
-    return Promise.resolve(unavailable('file upload'))
+function uploadErrorMessage(error) {
+  if (error?.code === 'storage/unauthorized') {
+    return 'Sign in as the admin user before uploading files.'
   }
-  if (!auth?.currentUser) {
-    return Promise.resolve({ ok: false, error: 'Sign in as the admin user before uploading files.' })
+  if (error?.code === 'storage/canceled') {
+    return 'The upload was canceled.'
+  }
+  if (
+    error?.code === 'storage/unknown' ||
+    error?.code === 'storage/bucket-not-found' ||
+    error?.code === 'storage/project-not-found' ||
+    error?.code === 'storage/quota-exceeded'
+  ) {
+    return 'Firebase Storage is not available for this project. Enable Storage on the Blaze plan, or upload while running the local site.'
+  }
+  return 'The file could not be uploaded to Firebase Storage.'
+}
+
+async function uploadLocally(file, path, onProgress) {
+  if (!import.meta.env.DEV) {
+    return null
   }
 
+  try {
+    if (typeof onProgress === 'function') onProgress(15)
+    const folder = path.split('/')[0] || 'uploads'
+    const response = await fetch('/__local-upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name || 'upload.bin'),
+        'X-Upload-Folder': folder,
+      },
+      body: file,
+    })
+    const payload = await response.json().catch(() => null)
+    if (!response.ok || !payload?.ok) {
+      return { ok: false, error: payload?.error || 'The file could not be saved on the local site.' }
+    }
+    if (typeof onProgress === 'function') onProgress(100)
+    return { ok: true, url: payload.url, path: payload.path }
+  } catch (error) {
+    console.warn('Could not save the file locally.', error)
+    return { ok: false, error: 'The file could not be saved on the local site.' }
+  }
+}
+
+function uploadToFirebase(file, path, onProgress) {
   return new Promise((resolve) => {
     const storageRef = ref(storage, path)
-    const task = uploadBytesResumable(storageRef, file)
+    const task = uploadBytesResumable(storageRef, file, {
+      contentType: file.type || undefined,
+    })
 
     task.on(
       'state_changed',
@@ -336,7 +335,7 @@ export function uploadFile(file, path, onProgress) {
       },
       (error) => {
         console.warn('Could not upload file.', error)
-        resolve({ ok: false, error: 'The file could not be uploaded to Firebase Storage.' })
+        resolve({ ok: false, error: uploadErrorMessage(error), code: error?.code || '' })
       },
       async () => {
         try {
@@ -351,10 +350,52 @@ export function uploadFile(file, path, onProgress) {
   })
 }
 
+export async function uploadFile(file, path, onProgress) {
+  if (!file) {
+    return { ok: false, error: 'Choose a file to upload.' }
+  }
+  if (!auth?.currentUser) {
+    return { ok: false, error: 'Sign in as the admin user before uploading files.' }
+  }
+
+  if (storage) {
+    const firebaseResult = await uploadToFirebase(file, path, onProgress)
+    if (firebaseResult.ok) {
+      return firebaseResult
+    }
+
+    const localResult = await uploadLocally(file, path, onProgress)
+    if (localResult?.ok) {
+      return localResult
+    }
+    return {
+      ok: false,
+      error: localResult?.error || firebaseResult.error,
+    }
+  }
+
+  const localResult = await uploadLocally(file, path, onProgress)
+  if (localResult) {
+    return localResult
+  }
+  return unavailable('file upload')
+}
+
 export async function deleteStoredFile(path) {
   const blocked = requireAdmin()
   if (blocked) return blocked
   if (!path) return { ok: true }
+
+  if (path.startsWith('local:')) {
+    if (!import.meta.env.DEV) return { ok: true }
+    try {
+      await fetch(`/__local-upload?path=${encodeURIComponent(path)}`, { method: 'DELETE' })
+      return { ok: true }
+    } catch (error) {
+      console.warn('Could not delete local file.', error)
+      return { ok: false, error: 'The local file could not be deleted.' }
+    }
+  }
 
   try {
     await deleteObject(ref(storage, path))

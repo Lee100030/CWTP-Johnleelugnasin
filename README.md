@@ -1,6 +1,6 @@
-# Johnlee Lugnasin · Missionary
+# Johnlee Lugnasin · Missionary IT
 
-Personal portfolio and missionary journey site. The public pages run with `npm run dev` even when Firebase keys are missing.
+Mission journey site for Johnlee Lugnasin. The public pages run with `npm run dev` even when Firebase keys are missing.
 
 ## Local development
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-The home page opens on **Mission Work**. Use the **Professional** tab for education, roles, stack, HIRAYA, and creative work.
+The home page is a single mission layout: hero profile, then Story, Timeline, Youth Camp Videos, and Support.
 
 ## Firebase keys
 
@@ -25,13 +25,12 @@ The home page opens on **Mission Work**. Use the **Professional** tab for educat
 
 If any key is missing, `src/config/firebase.js` exports `db`, `storage`, and `auth` as `null`, logs one warning, and the public site reads `src/data/seedData.js`. `/admin` shows a banner until the keys are connected.
 
-## Create the admin user
+## Admin sign-in
 
 1. In Firebase Console, enable **Authentication → Email/Password**.
-2. Disable public sign-up if the console offers that control.
-3. Add one user for yourself. That account is the only admin.
-4. Enable **Cloud Firestore** and **Storage**.
-5. Deploy the rules in `firestore.rules` and `storage.rules`.
+2. Open `/admin` and sign in with the admin username and password.
+3. Enable **Cloud Firestore** and **Storage**.
+4. Deploy the rules in `firestore.rules` and `storage.rules`.
 
 Public visitors can read portfolio collections and files. Only a signed-in admin can write.
 
@@ -47,6 +46,6 @@ After the first deploy, connect a custom domain in the Firebase Hosting console.
 
 ## Admin editor
 
-Open `/admin`, sign in, and edit the profile, landing page text, mission support and bank details, mission timeline photos, Youth Camp videos, and professional items. Photos and videos upload to Firebase Storage. Use **Publish local seed data** once after connecting Firebase if the collections are still empty.
+Open `/admin`, sign in, and edit the profile, mission timeline photos, Youth Camp videos, and support goal. Photos and videos upload to Firebase Storage. Use **Publish local seed data** once after connecting Firebase if the collections are still empty.
 
 The connected Firebase project is `johnlee-portfolio-1fa53`. Keys live in `.env.local` and are not committed. Cloud Storage uploads need the Blaze billing plan.
